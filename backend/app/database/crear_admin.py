@@ -66,7 +66,7 @@ def sembrar_usuarios_de_prueba(db):
     db.commit()
 
 
-def sembrar_preferencias_iniciales(db):
+def sembrar_preferencias_iniciales(db, *, confirmar=True):
     preferencias_base = [
         {"nombre": "Vegetariano", "tipo": "DIETARIA", "descripcion": "Excluye carne animal."},
         {"nombre": "Vegano", "tipo": "DIETARIA", "descripcion": "Excluye todo producto de origen animal."},
@@ -87,7 +87,10 @@ def sembrar_preferencias_iniciales(db):
             print(f"[OK] Preferencia creada: {pref_data['nombre']}")
         else:
             print(f"[INFO] Preferencia '{pref_data['nombre']}' ya existe.")
-    db.commit()
+    if confirmar:
+        db.commit()
+    else:
+        db.flush()
 
 
 def sembrar_areas_por_defecto(db):

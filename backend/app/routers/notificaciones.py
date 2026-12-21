@@ -35,6 +35,7 @@ def registrar_dispositivo(
     if dispositivo:
         # Un token rotado/reutilizado en un inicio de sesión nuevo queda solo con el usuario actual.
         dispositivo.id_usuario = usuario.id_usuario
+        dispositivo.id_instalacion = datos.id_instalacion
         dispositivo.token_fcm = datos.token
         dispositivo.plataforma = datos.plataforma
     else:

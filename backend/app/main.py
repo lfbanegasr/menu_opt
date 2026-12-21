@@ -109,8 +109,8 @@ def comprobar_salud_base_datos(db: Session = Depends(get_db)):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Respuesta inesperada al verificar la base de datos."
         )
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Error de conexión con la base de datos: {str(e)}"
+            detail="Base de datos temporalmente no disponible."
         )

@@ -171,6 +171,68 @@ def _obtener_o_crear_tienda(db: Session, datos: tuple[str, str, str, str], id_us
     return tienda
 
 
+def sembrar(db: Session) -> str:
+    responsable = db.scalar(select(Usuario).where(Usuario.correo == "tienda@menuopt.com"))
+    if responsable is None:
+        raise RuntimeError(
+            "No existe tienda@menuopt.com. El seeder no crea usuarios ni usa IDs de respaldo."
+        )
+
+    tiendas = {
+        datos[0]: _obtener_o_crear_tienda(db, datos, responsable.id_usuario)
+        for datos in TIENDAS
+    }
+    productos: dict[str, Ingrediente] = {}
+    for nombre, unidad, precio, descripcion in PRODUCTOS:
+        ingrediente = db.scalar(select(Ingrediente).where(Ingrediente.nombre == nombre))
+        if ingrediente is None:
+            ingrediente = Ingrediente(
+                nombre=nombre,
+                unidad_medida=unidad,
+                precio_estimado=Decimal(precio),
+                descripcion=descripcion,
+                estado="ACTIVO",
+            )
+            db.add(ingrediente)
+            db.flush()
+        productos[nombre] = ingrediente
+
+    relaciones_nuevas = 0
+    for nombre, unidad, precio_base, _ in PRODUCTOS:
+        ingrediente = productos[nombre]
+        for tienda_nombre, tienda in tiendas.items():
+            factor = FACTORES[tienda.tipo] * FACTOR_CIUDAD[tienda.ubicacion.ciudad]
+            # Variación estable por producto/tienda, evitando aleatoriedad
+            # para que una reejecución mantenga los mismos precios.
+            variacion = Decimal(1) + Decimal((len(nombre) + len(tienda_nombre)) % 5 - 2) / Decimal(100)
+            precio = (Decimal(precio_base) * factor * variacion).quantize(Decimal("0.01"))
+            relacion = db.scalar(
+                select(IngredienteLugarCompra).where(
+                    IngredienteLugarCompra.id_ingrediente == ingrediente.id_ingrediente,
+                    IngredienteLugarCompra.id_lugar_compra == tienda.id_lugar_compra,
+                )
+            )
+            if relacion is None:
+                db.add(
+                    IngredienteLugarCompra(
+                        id_ingrediente=ingrediente.id_ingrediente,
+                        id_lugar_compra=tienda.id_lugar_compra,
+                        precio=precio,
+                        cantidad_referencia=Decimal("1.00"),
+                        unidad_medida=unidad,
+                        disponible=True,
+                    )
+                )
+                relaciones_nuevas += 1
+
+    db.flush()
+    resumen = (
+        f"Tiendas previstas: {len(TIENDAS)}; ingredientes de catálogo: {len(PRODUCTOS)}; "
+        f"relaciones tienda-producto nuevas: {relaciones_nuevas}."
+    )
+    return resumen
+
+
 def ejecutar_seeder(aplicar: bool = False, permitir_produccion: bool = False) -> None:
     ambiente = (os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or "development").lower()
     host_db = (make_url(settings.sqlalchemy_database_url).host or "").lower()
@@ -180,64 +242,7 @@ def ejecutar_seeder(aplicar: bool = False, permitir_produccion: bool = False) ->
 
     db = SessionLocal()
     try:
-        responsable = db.scalar(select(Usuario).where(Usuario.correo == "tienda@menuopt.com"))
-        if responsable is None:
-            raise RuntimeError(
-                "No existe tienda@menuopt.com. El seeder no crea usuarios ni usa IDs de respaldo."
-            )
-
-        tiendas = {
-            datos[0]: _obtener_o_crear_tienda(db, datos, responsable.id_usuario)
-            for datos in TIENDAS
-        }
-        productos: dict[str, Ingrediente] = {}
-        for nombre, unidad, precio, descripcion in PRODUCTOS:
-            ingrediente = db.scalar(select(Ingrediente).where(Ingrediente.nombre == nombre))
-            if ingrediente is None:
-                ingrediente = Ingrediente(
-                    nombre=nombre,
-                    unidad_medida=unidad,
-                    precio_estimado=Decimal(precio),
-                    descripcion=descripcion,
-                    estado="ACTIVO",
-                )
-                db.add(ingrediente)
-                db.flush()
-            productos[nombre] = ingrediente
-
-        relaciones_nuevas = 0
-        for nombre, unidad, precio_base, _ in PRODUCTOS:
-            ingrediente = productos[nombre]
-            for tienda_nombre, tienda in tiendas.items():
-                factor = FACTORES[tienda.tipo] * FACTOR_CIUDAD[tienda.ubicacion.ciudad]
-                # Variación estable por producto/tienda, evitando aleatoriedad
-                # para que una reejecución mantenga los mismos precios.
-                variacion = Decimal(1) + Decimal((len(nombre) + len(tienda_nombre)) % 5 - 2) / Decimal(100)
-                precio = (Decimal(precio_base) * factor * variacion).quantize(Decimal("0.01"))
-                relacion = db.scalar(
-                    select(IngredienteLugarCompra).where(
-                        IngredienteLugarCompra.id_ingrediente == ingrediente.id_ingrediente,
-                        IngredienteLugarCompra.id_lugar_compra == tienda.id_lugar_compra,
-                    )
-                )
-                if relacion is None:
-                    db.add(
-                        IngredienteLugarCompra(
-                            id_ingrediente=ingrediente.id_ingrediente,
-                            id_lugar_compra=tienda.id_lugar_compra,
-                            precio=precio,
-                            cantidad_referencia=Decimal("1.00"),
-                            unidad_medida=unidad,
-                            disponible=True,
-                        )
-                    )
-                    relaciones_nuevas += 1
-
-        db.flush()
-        resumen = (
-            f"Tiendas previstas: {len(TIENDAS)}; ingredientes de catálogo: {len(PRODUCTOS)}; "
-            f"relaciones tienda-producto nuevas: {relaciones_nuevas}."
-        )
+        resumen = sembrar(db)
         if aplicar:
             db.commit()
             print("APLICADO. " + resumen)

@@ -61,7 +61,9 @@ def enviar_evento_notificacion(id_notificacion: int) -> None:
         if not evento or evento.estado != "PENDIENTE":
             return
 
-        dispositivos = db.query(DispositivoPush).filter_by(id_usuario=evento.id_usuario_destino).all()
+        dispositivos = db.query(DispositivoPush).filter_by(
+            id_usuario=evento.id_usuario_destino, plataforma="ANDROID"
+        ).all()
         if not dispositivos:
             evento.estado = "SIN_DESTINATARIOS"
             db.commit()

@@ -277,22 +277,16 @@ def test_outbox_retry_requires_admin_and_preserves_tenant_isolation(world, monke
     assert sent == []
 
 
-def test_restaurant_web_tokens_receive_only_their_establishments(world, monkeypatch):
-    sent, _ = _fake_firebase(monkeypatch)
-    restaurant_web = "fcm_restaurant_web_panel_token_000007"
-    other_web = "fcm_other_restaurant_web_panel_token_000008"
-    _register(world["api"], world["tokens"]["restaurant"], restaurant_web, platform="WEB")
-    _register(world["api"], world["tokens"]["restaurant_2"], other_web, platform="WEB")
+@pytest.mark.parametrize("plataforma", ["WEB", "IOS"])
+def test_push_solo_android(world, plataforma):
+    response = world["api"].put(
+        "/notificaciones/dispositivos",
+        headers=world["tokens"]["client"],
+        json={"id_instalacion": "instalacion-externa", "token": "token_otra_plataforma", "plataforma": plataforma},
+    )
+    assert response.status_code == 422
     with SessionLocal() as db:
-        device = db.query(DispositivoPush).filter_by(token_fcm=restaurant_web).one()
-        assert device.plataforma == "WEB"
-
-    table = world["api"].post(f"/areas/{world['area_id']}/mesas", headers=world["tokens"]["restaurant"], json={
-        "numero": "PUSH-WEB", "capacidad": 4, "es_fija": False, "combinable": True,
-    })
-    booking = _create_booking(world, table.json()["id_mesa"], "push-web")
-    assert booking.status_code == 201, booking.text
-    assert [message.tokens for message in sent] == [[restaurant_web]]
+        assert db.query(DispositivoPush).count() == 0
 
 
 def test_partial_firebase_retry_skips_devices_already_accepted(world, monkeypatch):
