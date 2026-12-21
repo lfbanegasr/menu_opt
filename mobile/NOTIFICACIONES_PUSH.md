@@ -11,13 +11,14 @@ La app Android usa Firebase Cloud Messaging (FCM) para novedades y promociones d
 - El ID de instalación estable permite actualizar tokens FCM rotados. Al cerrar sesión, la app revoca ese dispositivo para el usuario actual e invalida el token FCM local.
 - Los mensajes de primer plano no muestran además un SnackBar. Para eventos transaccionales, la app usa el `event_id` estable de la outbox para deduplicar reintentos.
 
-## Proyecto configurado
+## Activación de Firebase para Android
 
-- Proyecto Firebase: `menuopt-lfb-2026` (MenuOpt, plan Spark).
-- Aplicación Android: `com.menuopt.menuopt_mobile`.
-- `google-services.json` se guarda localmente en `mobile/android/app/google-services.json` y está excluido de Git.
-- `google-services.json` es configuración del cliente, no una credencial privada del Admin SDK.
-- El backend usa Firebase Admin con credenciales de cuenta de servicio guardadas solo como variables secretas de Render.
+El proyecto de Google Cloud se llama `menuopt-lfb-2026`. La compilación 1.0.0+9 entregada para pruebas de la API se generó sin `google-services.json`. Incluye los flujos del cliente, pero no recibe avisos. Para generar una versión con notificaciones se necesita completar la vinculación.
+
+1. Con la cuenta propietaria, abrí [Firebase Console](https://console.firebase.google.com/), elegí agregar Firebase a un proyecto de Google Cloud existente y seleccioná `menuopt-lfb-2026`. Mantené el plan gratuito. Si devuelve 403, revisá los permisos de la cuenta, las condiciones de Firebase y el estado de [Firebase Management API](https://console.cloud.google.com/apis/library/firebase.googleapis.com?project=menuopt-lfb-2026).
+2. Desde la raíz del repositorio, ejecutá `npx -y firebase-tools@latest apps:list ANDROID --project menuopt-lfb-2026`. Si no existe la app Android, registrala con `npx -y firebase-tools@latest apps:create ANDROID MenuOpt --package-name com.menuopt.menuopt_mobile --project menuopt-lfb-2026`.
+3. Reemplazá `APP_ID` por el ID de Firebase de esa app y ejecutá `npx -y firebase-tools@latest apps:sdkconfig ANDROID APP_ID --project menuopt-lfb-2026 --out mobile/android/app/google-services.json`. Ese archivo está excluido de Git. Nunca coloques la clave privada del servidor en la app.
+4. Configurá Firebase Admin en Render, compilá nuevamente el APK e instalalo en un Android con Google Play. El permiso de notificaciones por sí solo no acredita que Firebase esté vinculado.
 
 ## Eventos privados automatizados
 
@@ -34,7 +35,7 @@ Los avisos son genéricos y solo incluyen el tipo e ID del recurso. El backend n
 
 ## Configurar Firebase Admin en Render
 
-En el servicio `menuopt-api` de Render, agrega estas variables desde **Environment** (no las guardes en el repositorio ni en `render.yaml`):
+En el servicio `menuopt-api-lfb` de Render, agrega estas variables desde **Environment** (no las guardes en el repositorio ni en `render.yaml`):
 
 1. `FIREBASE_PROJECT_ID` = `menuopt-lfb-2026`.
 2. `FIREBASE_SERVICE_ACCOUNT_JSON` = contenido JSON completo de una clave de cuenta de servicio del proyecto Firebase. Pégalo como variable secreta, conservando los saltos de línea escapados del campo `private_key`.
@@ -68,7 +69,7 @@ Con un dispositivo instalado, autorizado y suscrito:
 1. En Firebase Console, abre **Messaging** y crea una campaña de notificación.
 2. Elige el tema `menuopt_promociones` como destino.
 3. Prueba la entrega con MenuOpt en primer plano, después en segundo plano y luego cerrada.
-4. Para probar navegación, agrega un dato personalizado `route` con uno de los valores admitidos arriba.
+4. Para comprobar la navegación privada, creá una reserva desde la app y tocá la notificación de confirmación.
 
 Android puede suprimir el aviso emergente o el sonido según los ajustes del usuario, el modo No molestar y el fabricante. La notificación permanece en el panel hasta que el usuario la descarte o la toque.
 
