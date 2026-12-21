@@ -18,9 +18,9 @@ CLIENTES = ("cliente1@menuopt.com", "cliente2@menuopt.com")
 PLANES = [
     ("DEMO | Equipetrol, Santa Cruz", "ALMUERZO", "150.00", 2, None),
     ("DEMO | Sopocachi, La Paz", "CENA", "220.00", 4, None),
-    ("DEMO | Cala Cala, Cochabamba vegetariano", "ALMUERZO", "120.00", 2, "Vegetariano"),
+    ("DEMO | Cala Cala, Cochabamba vegetariano", "CENA", "120.00", 2, "Vegetariano"),
     ("DEMO | Centro, Santa Cruz", "CENA", "180.00", 2, None),
-    ("DEMO | Calacoto, La Paz vegetariano", "ALMUERZO", "160.00", 2, "Vegetariano"),
+    ("DEMO | Calacoto, La Paz vegetariano", "CENA", "160.00", 2, "Vegetariano"),
     ("DEMO | Recoleta, Cochabamba", "CENA", "260.00", 4, None),
 ]
 

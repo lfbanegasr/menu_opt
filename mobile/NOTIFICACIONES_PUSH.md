@@ -13,7 +13,7 @@ La app Android usa Firebase Cloud Messaging (FCM) para novedades y promociones d
 
 ## Proyecto configurado
 
-- Proyecto Firebase: `menuopt-fcm-2026-11-20` (MenuOpt, plan Spark).
+- Proyecto Firebase: `menuopt-lfb-2026` (MenuOpt, plan Spark).
 - Aplicación Android: `com.menuopt.menuopt_mobile`.
 - `google-services.json` se guarda localmente en `mobile/android/app/google-services.json` y está excluido de Git.
 - `google-services.json` es configuración del cliente, no una credencial privada del Admin SDK.
@@ -36,37 +36,23 @@ Los avisos son genéricos y solo incluyen el tipo e ID del recurso. El backend n
 
 En el servicio `menuopt-api` de Render, agrega estas variables desde **Environment** (no las guardes en el repositorio ni en `render.yaml`):
 
-1. `FIREBASE_PROJECT_ID` = `menuopt-fcm-2026-11-20`.
+1. `FIREBASE_PROJECT_ID` = `menuopt-lfb-2026`.
 2. `FIREBASE_SERVICE_ACCOUNT_JSON` = contenido JSON completo de una clave de cuenta de servicio del proyecto Firebase. Pégalo como variable secreta, conservando los saltos de línea escapados del campo `private_key`.
 
 La cuenta debe tener permiso de Firebase Cloud Messaging para enviar mensajes. Reinicia o despliega el servicio después de añadirlas; el arranque ya ejecuta `alembic upgrade head`. No se requiere ninguna clave privada en Flutter.
 
 Los reintentos manuales de eventos `FALLIDA`, `SIN_DESTINATARIOS` o `PENDIENTE` están limitados al rol `ADMINISTRADOR` mediante `POST /notificaciones/outbox/{id_notificacion}/reintentar`. Esto permite recuperar también un evento que quedó pendiente después de una interrupción del proceso. La clave única del evento se conserva y la outbox registra los dispositivos que Firebase aceptó; un reintento parcial solo vuelve a enviar a los dispositivos fallidos. Los eventos `ENVIADA` o `ENVIANDO` no se programan de nuevo. La outbox conserva errores e intentos para diagnóstico.
 
-La cuenta de Render observada ejecuta el backend Docker `menuopt-api` en Oregon, con una instancia y despliegue automático desde `main`. Esta implementación no cambia esos recursos ni sus variables.
+## Alcance
 
-## Notificaciones web para restaurantes
+La app Android registra dispositivos de clientes. La web de restaurantes gestiona pedidos y reservas sin solicitar permisos del navegador. La API rechaza plataformas distintas de ANDROID e ignora registros antiguos de otras plataformas durante el envío.
 
-El panel Angular ya incluye Firebase Web Messaging, un service worker y registro `WEB` usando la sesión existente. Solo registra usuarios de rol `RESTAURANTE`; al cerrar sesión intenta revocar el dispositivo antes de borrar la sesión. Al abrir una notificación existente, el panel consulta primero `GET /reservas/{id}` o `GET /pedidos/{id}` con el JWT actual, y solo navega si el backend autoriza ese recurso.
+## Prueba en un Android con Google Play
 
-La app Web y su clave VAPID aún deben configurarse en Firebase. La consulta local con Firebase CLI no pudo listar las apps web por un error de actualización/red de `firebase-tools`; no se creó ni se modificó ninguna app del proyecto. En Firebase Console, registra una aplicación Web bajo `menuopt-fcm-2026-11-20`, habilita Cloud Messaging y copia su configuración web y la clave pública VAPID. En las variables de entorno del **servicio de frontend** de Render, antes de compilar, configura:
-
-- `FIREBASE_WEB_CONFIG_JSON`: JSON de configuración Web con `apiKey`, `authDomain`, `projectId`, `messagingSenderId` y `appId`.
-- `FIREBASE_WEB_VAPID_KEY`: clave pública Web Push (VAPID) generada/mostrada por Firebase Cloud Messaging.
-
-`build:render` los inserta en el bundle y en `firebase-messaging-config.js`, servidos públicamente como configuración de cliente. Son valores públicos de Firebase, no claves de cuenta de servicio; nunca pongas aquí `FIREBASE_SERVICE_ACCOUNT_JSON`. El navegador requiere HTTPS y permiso explícito del usuario. Sin estas dos variables, el registro web queda desactivado sin impedir el uso del panel.
-
-## Probar los eventos
-
-Con la migración desplegada, Firebase Admin configurado y dispositivos registrados en sus cuentas:
-
-1. Como cliente, crea una reserva válida. El responsable recibe “Nueva reserva” y el cliente titular recibe “Reserva confirmada” al completarse la creación (`CONFIRMADA`).
-2. Para probar la confirmación posterior, cambia una reserva pendiente existente/importada a `CONFIRMADA`; una actualización repetida no genera otro evento. Las reservas nuevas ya se crean confirmadas por el diseño vigente.
-3. Cancela otra reserva como cliente; el restaurante recibe “Reserva cancelada”. También se puede cancelar desde el restaurante para verificar que el titular reciba el aviso.
-4. Como cliente, registra un pedido. El responsable del restaurante recibe “Nuevo pedido”.
-5. En la cuenta web del restaurante, avanza el pedido por `ACEPTADO` y `EN_PREPARACION` hasta `LISTO`. El titular recibe “Pedido listo”.
-
-Los tokens móviles siguen vinculados a la cuenta autenticada del cliente. El panel Angular de restaurantes usa su propio token `WEB`, registrado con el JWT de la cuenta del restaurante.
+1. Iniciá sesión en el móvil, aceptá el permiso y creá una reserva. Deberías recibir la confirmación.
+2. Creá un pedido. Desde la web del restaurante avanzalo por ACEPTADO, EN_PREPARACION y LISTO. Comprobá el aviso del pedido listo en Android.
+3. Probá también una cancelación desde el restaurante y verificá que el cliente reciba el aviso.
+4. Al cerrar sesión comprobá que los avisos privados de la cuenta anterior no se entreguen a la siguiente.
 
 ## Activar notificaciones en un dispositivo
 
@@ -91,7 +77,7 @@ Android puede suprimir el aviso emergente o el sonido según los ajustes del usu
 Desde `mobile`:
 
 ```powershell
-flutter build apk --release --dart-define=BASE_URL=https://menuopt-api.onrender.com
+flutter build apk --release --dart-define=BASE_URL=https://menuopt-api-lfb.onrender.com
 ```
 
-La versión local actual está marcada como `1.0.0+6`.
+La versión local actual está marcada como `1.0.0+9`.

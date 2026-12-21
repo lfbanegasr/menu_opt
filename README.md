@@ -1,5 +1,9 @@
 # MenuOpt - Plataforma de Planificación Gastronómica
 
+[Acceder a MenuOpt](https://menuopt-lfb.onrender.com/) · [Guía de la instancia de demostración](DESPLIEGUE.md) · [Documentación de la API](https://menuopt-api-lfb.onrender.com/docs)
+
+Las contraseñas que aparecen en este README son exclusivas del desarrollo local.
+
 Proyecto universitario para la asignatura **Ingeniería de Software 1**.  
 Metodología de trabajo: **Scrum**.
 
