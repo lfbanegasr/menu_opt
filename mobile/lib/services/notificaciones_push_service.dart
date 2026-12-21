@@ -218,11 +218,17 @@ class NotificacionesPushService {
   Future<String?> _esperarTokenFirebase() async {
     final pendiente = Completer<String?>();
     _tokenRegistradoPendiente = pendiente;
-    await FirebaseMessaging.instance.register();
-    return pendiente.future.timeout(
-      const Duration(seconds: 15),
-      onTimeout: () => null,
-    );
+    try {
+      await FirebaseMessaging.instance.register();
+      return await pendiente.future.timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => null,
+      );
+    } finally {
+      if (identical(_tokenRegistradoPendiente, pendiente)) {
+        _tokenRegistradoPendiente = null;
+      }
+    }
   }
 
   Future<void> _alRegistrarTokenFirebase(String token) async {
@@ -230,9 +236,18 @@ class NotificacionesPushService {
     final pendiente = _tokenRegistradoPendiente;
     if (pendiente != null && !pendiente.isCompleted) {
       pendiente.complete(token);
+      return; // La solicitud pendiente registra el token con el permiso concedido.
     }
-    if (ApiClient.instance.isAuthenticated) {
-      await _enviarTokenAlBackend(token);
+    if (ApiClient.instance.isAuthenticated &&
+        ApiClient.instance.userRole.trim().toUpperCase() == 'CLIENTE') {
+      try {
+        final permiso = await FirebaseMessaging.instance.getNotificationSettings();
+        if (permiso.authorizationStatus == AuthorizationStatus.authorized) {
+          await _enviarTokenAlBackend(token);
+        }
+      } catch (_) {
+        // Al volver a iniciar sesion se reintentara con el token actual.
+      }
     }
   }
 

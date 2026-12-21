@@ -14,9 +14,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // Predefinido por defecto para cliente
-  final _emailCtrl = TextEditingController(text: 'cliente1@menuopt.com');
-  final _passCtrl = TextEditingController(text: 'Cliente1234*');
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
@@ -87,14 +86,6 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
-  }
-
-  void _setCredentials(String email, String pass) {
-    setState(() {
-      _emailCtrl.text = email;
-      _passCtrl.text = pass;
-      _errorMessage = null;
-    });
   }
 
   Future<void> _abrirRegistro() async {
@@ -326,85 +317,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Acceso rápido de prueba para Cliente
-                  const Center(
-                    child: Text(
-                      'Cuenta rápida de prueba:',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textMuted,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Center(
-                    child: _QuickLoginChip(
-                      label: 'Cliente 1',
-                      icon: Icons.person,
-                      isPrimary: true,
-                      onTap: () => _setCredentials(
-                        'cliente1@menuopt.com',
-                        'Cliente1234*',
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickLoginChip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isPrimary;
-  final VoidCallback onTap;
-
-  const _QuickLoginChip({
-    required this.label,
-    required this.icon,
-    required this.isPrimary,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: isPrimary ? AppTheme.primaryLight : Colors.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: isPrimary ? AppTheme.primary : AppTheme.border,
-            width: isPrimary ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: isPrimary ? AppTheme.primary : AppTheme.textMuted,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: isPrimary ? AppTheme.primary : AppTheme.textMain,
-              ),
-            ),
-          ],
         ),
       ),
     );

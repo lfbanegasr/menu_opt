@@ -18,8 +18,9 @@ void main() {
     // 1. Verifica que se encuentre la pantalla de Iniciar Sesión
     expect(find.text('Iniciar Sesión'), findsOneWidget);
 
-    // 2. Verifica que la cuenta de prueba sea únicamente Cliente 1
-    expect(find.text('Cliente 1'), findsOneWidget);
+    // 2. El inicio de sesion no expone accesos de prueba.
+    expect(find.text('Cliente 1'), findsNothing);
+    expect(find.text('cliente1@menuopt.com'), findsNothing);
 
     // 3. Verifica que NO existan botones de prueba para Admin ni Restaurante
     expect(find.text('Admin'), findsNothing);

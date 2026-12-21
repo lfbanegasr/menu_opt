@@ -6,10 +6,10 @@ void main() {
     test('release usa HTTPS de Render y no incluye hosts locales', () {
       final candidates = ApiClient.buildCandidateUrls(
         release: true,
-        configuredBaseUrl: 'https://menuopt-api.onrender.com',
+        configuredBaseUrl: 'https://menuopt-api-lfb.onrender.com',
       );
 
-      expect(candidates, ['https://menuopt-api.onrender.com']);
+      expect(candidates, ['https://menuopt-api-lfb.onrender.com']);
       expect(
         candidates.every((url) => Uri.parse(url).scheme == 'https'),
         isTrue,
@@ -22,7 +22,7 @@ void main() {
         configuredBaseUrl: 'http://10.0.2.2:8000',
       );
 
-      expect(candidates, ['https://menuopt-api.onrender.com']);
+      expect(candidates, ['https://menuopt-api-lfb.onrender.com']);
     });
 
     test('debug conserva los candidatos locales para desarrollo', () {

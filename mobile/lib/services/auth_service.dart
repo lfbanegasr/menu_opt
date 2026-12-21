@@ -16,7 +16,9 @@ class AuthService {
     final token = response['access_token'] as String;
     final usuario = response['usuario'] as Map<String, dynamic>;
     _api.setSession(token: token, user: usuario);
-    await NotificacionesPushService.instance.vincularDispositivoActual();
+    if (_api.userRole.trim().toUpperCase() == 'CLIENTE') {
+      await NotificacionesPushService.instance.vincularDispositivoActual();
+    }
     return usuario;
   }
 

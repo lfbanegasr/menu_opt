@@ -14,15 +14,14 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  static final ApiClient instance = ApiClient._();
-  ApiClient._();
+  static final ApiClient instance = ApiClient();
 
   static const bool _isRelease = bool.fromEnvironment('dart.vm.product');
-  static const String _compileTimeBaseUrl = String.fromEnvironment(
+  static const String _productionBaseUrl = 'https://menuopt-api-lfb.onrender.com';
+  static const String configuredBaseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: '',
+    defaultValue: _productionBaseUrl,
   );
-  static const String _productionBaseUrl = 'https://menuopt-api.onrender.com';
   static const List<String> _localBaseUrls = [
     'http://192.168.0.4:8000', // API local en la red de desarrollo.
     'http://10.0.2.2:8000', // Emulador Android.
@@ -50,13 +49,19 @@ class ApiClient {
     ];
   }
 
-  static final List<String> _candidateUrls = buildCandidateUrls(
-    release: _isRelease,
-    configuredBaseUrl: _compileTimeBaseUrl,
-  );
+  // Render puede necesitar tiempo para despertar; la IA tiene hasta 60 segundos.
+  static const requestTimeout = Duration(seconds: 90);
 
-  String baseUrl = _candidateUrls.first;
-  bool _hostLocked = false;
+  // Elegir un solo destino para no reenviar credenciales si falla la conexión.
+  ApiClient({http.Client? client, String baseUrl = configuredBaseUrl})
+    : _client = client ?? http.Client(),
+      baseUrl = buildCandidateUrls(
+        release: _isRelease,
+        configuredBaseUrl: baseUrl,
+      ).first;
+
+  final http.Client _client;
+  final String baseUrl;
 
   String? token;
   Map<String, dynamic>? currentUser;
@@ -104,116 +109,87 @@ class ApiClient {
     return Uri.parse('$cleanBase$cleanPath');
   }
 
-  // Ejecuta la petición con intento de conmutación por error automática transparente si no conecta
-  Future<http.Response> _executeWithFallback(
-    Future<http.Response> Function(String candidate) requestFn,
-  ) async {
-    if (_hostLocked) {
-      return await requestFn(baseUrl);
-    }
-
-    final tried = <String>[];
-    for (final candidate in _candidateUrls) {
-      tried.add(candidate);
-      try {
-        final res = await requestFn(candidate);
-        // Si responde cualquier código HTTP (200, 401, 404, etc.), el servidor existe y responde
-        baseUrl = candidate;
-        _hostLocked = true;
-        return res;
-      } catch (e) {
-        // Falló la conexión con este candidato, probar el siguiente
-        continue;
-      }
-    }
-
-    throw ApiException(
-      _isRelease
-          ? 'No se pudo conectar con la API de MenuOpt en $baseUrl.'
-          : 'No se pudo conectar con el backend de MenuOpt. Intentado en: ${tried.join(', ')}. Verifique que el servidor local esté activo.',
-    );
-  }
-
   Future<dynamic> get(String path) async {
     try {
-      final res = await _executeWithFallback((base) {
-        return http
-            .get(_resolveUri(base, path), headers: _headers())
-            .timeout(const Duration(seconds: 10));
-      });
+      final res = await _client
+          .get(_resolveUri(baseUrl, path), headers: _headers())
+          .timeout(requestTimeout);
       return _handleResponse(res);
     } catch (e) {
       if (e is ApiException) rethrow;
-      throw ApiException('Error de conexión: $e');
+      throw _connectionError(e);
     }
   }
 
   Future<dynamic> post(String path, [dynamic body]) async {
     try {
-      final res = await _executeWithFallback((base) {
-        return http
-            .post(
-              _resolveUri(base, path),
-              headers: _headers(),
-              body: body != null ? jsonEncode(body) : null,
-            )
-            .timeout(const Duration(seconds: 25));
-      });
+      final res = await _client
+          .post(
+            _resolveUri(baseUrl, path),
+            headers: _headers(),
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(requestTimeout);
       return _handleResponse(res);
     } catch (e) {
       if (e is ApiException) rethrow;
-      throw ApiException('Error de conexión: $e');
+      throw _connectionError(e);
     }
   }
 
   Future<dynamic> put(String path, [dynamic body]) async {
     try {
-      final res = await _executeWithFallback((base) {
-        return http
-            .put(
-              _resolveUri(base, path),
-              headers: _headers(),
-              body: body != null ? jsonEncode(body) : null,
-            )
-            .timeout(const Duration(seconds: 15));
-      });
+      final res = await _client
+          .put(
+            _resolveUri(baseUrl, path),
+            headers: _headers(),
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(requestTimeout);
       return _handleResponse(res);
     } catch (e) {
       if (e is ApiException) rethrow;
-      throw ApiException('Error de conexión: $e');
+      throw _connectionError(e);
     }
   }
 
   Future<dynamic> patch(String path, [dynamic body]) async {
     try {
-      final res = await _executeWithFallback((base) {
-        return http
-            .patch(
-              _resolveUri(base, path),
-              headers: _headers(),
-              body: body != null ? jsonEncode(body) : null,
-            )
-            .timeout(const Duration(seconds: 15));
-      });
+      final res = await _client
+          .patch(
+            _resolveUri(baseUrl, path),
+            headers: _headers(),
+            body: body != null ? jsonEncode(body) : null,
+          )
+          .timeout(requestTimeout);
       return _handleResponse(res);
     } catch (e) {
       if (e is ApiException) rethrow;
-      throw ApiException('Error de conexión: $e');
+      throw _connectionError(e);
     }
   }
 
   Future<dynamic> delete(String path) async {
     try {
-      final res = await _executeWithFallback((base) {
-        return http
-            .delete(_resolveUri(base, path), headers: _headers())
-            .timeout(const Duration(seconds: 15));
-      });
+      final res = await _client
+          .delete(_resolveUri(baseUrl, path), headers: _headers())
+          .timeout(requestTimeout);
       return _handleResponse(res);
     } catch (e) {
       if (e is ApiException) rethrow;
-      throw ApiException('Error de conexión: $e');
+      throw _connectionError(e);
     }
+  }
+
+  ApiException _connectionError(Object error) {
+    if (error is TimeoutException) {
+      return ApiException(
+        'El servidor está tardando en responder. Intenta nuevamente en un momento.',
+      );
+    }
+    return ApiException(
+      'No se pudo conectar con MenuOpt. Revisa tu conexión a Internet e intenta nuevamente.',
+    );
   }
 
   dynamic _handleResponse(http.Response res) {

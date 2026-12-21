@@ -187,7 +187,7 @@ void main() {
         await tester.pumpWidget(buildTestableWidget(const PlanificarScreen()));
         await tester.pump();
 
-        expect(find.text('Registrar Planificación Gastronómica (CU11)'), findsOneWidget);
+        expect(find.text('Registrar Planificación Gastronómica'), findsOneWidget);
         expect(find.text('Guardar Planificación'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -273,8 +273,8 @@ void main() {
         )));
         await tester.pump();
 
-        expect(find.text('Comparar Alternativas (CU14)'), findsOneWidget);
-        expect(find.text('Explicar Comparación con IA (CU26)'), findsOneWidget);
+        expect(find.text('Comparar Alternativas'), findsOneWidget);
+        expect(find.text('Explicar Comparación con IA'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 
