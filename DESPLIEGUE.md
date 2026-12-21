@@ -20,3 +20,7 @@ Los dos servicios están vinculados a `main` de `lfbanegasr/menu_opt` por separa
 - **Web** en `frontend-web` con Node 22.14.0. El comando es `npm ci --include=dev && npm run build:render` y la carpeta publicada es `dist/menuopt-frontend/browser`. `API_URL` apunta a `https://menuopt-api-lfb.onrender.com`. Las rutas usan `#` para permitir recargar cualquier vista.
 - **Asistente** con `AI_ENABLED=true` y `AI_PROVIDER=mock`. La demostración usa la lógica local del proyecto sin consumo de una API de modelos externa.
 - **Android** usa la [configuración de notificaciones](mobile/NOTIFICACIONES_PUSH.md). La web no registra dispositivos ni pide permiso para avisos.
+
+## Firebase Android
+
+El proyecto personal de Firebase es `menuopt-lfb-personal-2026`. Las credenciales de envio estan configuradas en Render. La version Android con Firebase es 1.0.1+10. Ver la [guia de notificaciones](mobile/NOTIFICACIONES_PUSH.md) para probar reservas y pedidos.
