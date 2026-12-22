@@ -1,11 +1,15 @@
 import '../core/api_client.dart';
 import 'notificaciones_push_service.dart';
+import 'sesion_service.dart';
 
 class AuthService {
   static final AuthService instance = AuthService._();
   AuthService._();
 
   final _api = ApiClient.instance;
+  final _sesion = SesionService(api: ApiClient.instance);
+
+  Future<bool> restaurarSesion() => _sesion.restaurar();
 
   Future<Map<String, dynamic>> login(String correo, String contrasena) async {
     final response = await _api.post('/autenticacion/login', {
@@ -15,16 +19,22 @@ class AuthService {
 
     final token = response['access_token'] as String;
     final usuario = response['usuario'] as Map<String, dynamic>;
-    _api.setSession(token: token, user: usuario);
-    if (_api.userRole.trim().toUpperCase() == 'CLIENTE') {
+    if (usuario['rol']?['nombre']?.toString().trim().toUpperCase() ==
+        'CLIENTE') {
+      await _sesion.guardar(token, usuario);
       await NotificacionesPushService.instance.vincularDispositivoActual();
+    } else {
+      _api.setSession(token: token, user: usuario);
     }
     return usuario;
   }
 
   Future<void> logout() async {
-    await NotificacionesPushService.instance.desvincularDispositivoActual();
-    _api.clearSession();
+    try {
+      await NotificacionesPushService.instance.desvincularDispositivoActual();
+    } finally {
+      await _sesion.borrar();
+    }
   }
 
   Future<Map<String, dynamic>> registro({
